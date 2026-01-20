@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Squad - Permanent Storage</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .form-box { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: white; margin-top: 10px; }
+        .add-btn { background: #1b5e20; }
+        .pdf-btn { background: #0288d1; margin-top: 5px; }
+        
+        #display-section { width: 100%; max-width: 800px; background: white; padding: 20px; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #1b5e20; color: white; }
+        .player-img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+        .delete-btn { color: red; cursor: pointer; border: none; background: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="form-box">
+    <h2 style="text-align:center; color:#1b5e20; margin:0;">🏏Yedula-Premier_League</h2>
+    <input type="text" id="pName" placeholder="Name">
+    <input type="tel" id="pMobile" placeholder="Mobile Number">
+    <select id="pRole">
+        <option>Batsman</option>
+        <option>Bowler</option>
+        <option>Allrounder</option>
+        <option>Keeper</option>
+    </select>
+    <input type="file" id="pPhoto" accept="image/*">
+    <button class="btn add-btn" onclick="savePlayer()">Save & Add Player</button>
+    <button class="btn pdf-btn" onclick="downloadPDF()">Download PDF</button>
+</div>
+
+<div id="display-section">
+    <h3 style="text-align: center;">STORED SQUAD LIST</h3>
+    <table id="squadTable">
+        <thead>
+            <tr>
+                <th>S.No</th>
+                <th>Photo</th>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Mobile</th>
+                <th>Price</th>
+                <th class="no-print">Action</th>
+            </tr>
+        </thead>
+        <tbody id="playerList"></tbody>
+    </table>
+</div>
+
+<script>
+    // 1. Load data from LocalStorage when the page opens
+    let squad = JSON.parse(localStorage.getItem('myCricketTeam')) || [];
+    renderTable();
+
+    function savePlayer() {
+        const name = document.getElementById('pName').value;
+        const mobile = document.getElementById('pMobile').value;
+        const role = document.getElementById('pRole').value;
+        const photoInput = document.getElementById('pPhoto');
+
+        if (!name || !mobile) {
+            alert("Please fill all details");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const newPlayer = {
+                id: Date.now(),
+                name: name,
+                mobile: mobile,
+                role: role,
+                photo: photoInput.files[0] ? e.target.result : "https://via.placeholder.com/50",
+                price: "50rs"
+            };
+
+            // 2. Add to array and save to LocalStorage
+            squad.push(newPlayer);
+            localStorage.setItem('myCricketTeam', JSON.stringify(squad));
+            
+            renderTable();
+            clearForm();
+        };
+
+        if (photoInput.files[0]) {
+            reader.readAsDataURL(photoInput.files[0]);
+        } else {
+            reader.onload({ target: { result: "https://via.placeholder.com/50" } });
+        }
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('playerList');
+        tbody.innerHTML = ""; // Clear existing list
+
+        squad.forEach((player, index) => {
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td><img src="${player.photo}" class="player-img"></td>
+                <td><b>${player.name}</b></td>
+                <td>${player.role}</td>
+                <td>${player.mobile}</td>
+                <td style="color:green; font-weight:bold;">${player.price}</td>
+                <td class="no-print"><button class="delete-btn" onclick="deletePlayer(${player.id})">Delete</button></td>
+            `;
+        });
+    }
+
+    function deletePlayer(id) {
+        squad = squad.filter(p => p.id !== id);
+        localStorage.setItem('myCricketTeam', JSON.stringify(squad));
+        renderTable();
+    }
+
+    function clearForm() {
+        document.getElementById('pName').value = "";
+        document.getElementById('pMobile').value = "";
+        document.getElementById('pPhoto').value = "";
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('display-section');
+        const opt = {
+            margin: 10,
+            filename: 'Cricket_Team.pdf',
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+
+</body>
+</html>
